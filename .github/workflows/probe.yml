@@ -1,0 +1,23 @@
+name: probe-cloud-reachability
+on:
+  push:
+    branches: [probe/cloud-reachability]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Moodle web service (invalid key, expects an invalidtoken error)
+        run: |
+          curl -sS -m 30 -o out.json -w 'HTTP %{http_code}\n' -X POST https://moodle.tau.ac.il/webservice/rest/server.php \
+            -d wstoken=invalid -d wsfunction=core_webservice_get_site_info -d moodlewsrestformat=json || true
+          head -c 300 out.json; echo
+      - name: Moodle home page
+        run: curl -sS -m 30 -o /dev/null -w 'HTTP %{http_code}\n' https://moodle.tau.ac.il/ || true
+      - name: Moodle file endpoint (invalid key)
+        run: curl -sS -m 30 -o /dev/null -w 'HTTP %{http_code}\n' 'https://moodle.tau.ac.il/webservice/pluginfile.php/1/x/y/0/z.pdf?token=invalid' || true
+      - name: Notion public API
+        run: |
+          curl -sS -m 30 -o n.json -w 'HTTP %{http_code}\n' -X POST https://app.notion.com/api/v3/loadPageChunk \
+            -H 'content-type: application/json' -A 'Mozilla/5.0' \
+            -d '{"pageId":"2254ab7a-c384-82c6-91c4-81d421436109","limit":5,"cursor":{"stack":[]},"chunkNumber":0,"verticalColumns":false}' || true
+          head -c 120 n.json; echo
